@@ -1,0 +1,6 @@
+archive/
+.playwright-mcp/
+.pytest_cache/
+__pycache__/
+*.bak*
+*.exe
