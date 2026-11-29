@@ -19,18 +19,46 @@ Only the visible tab paints and fetches its own data. The app only observes and 
 
 ## Visualizations
 
-Both recordings are painted by the app itself with sample data (`ClaudeRelay.exe --demo-shot=DIR`, no window and no WSL), three states each.
+Every picture is painted by the app itself from sample data: the Commits and Communication states with `ClaudeRelay.exe --demo-shot=DIR`, the Harness and Monitoring tabs with `ClaudeRelay.exe --demo-data=DIR --tab=NAME --shot=FILE` (no live session, no WSL; every name and address in the data is invented, see [Demo data](#demo-data)).
 
 <table>
   <tr>
+    <td width="50%"><img src="docs/preview/relay-harness.gif" alt="Claude harness: requests, signed install, live feed, MCP servers, with the detail drawers"></td>
     <td width="50%"><img src="docs/preview/relay-commits.gif" alt="Commits: two waiting cards, one approved, one rejected"></td>
-    <td width="50%"><img src="docs/preview/relay-communication.gif" alt="Claude communication: sessions around you, messages waiting, then cleared"></td>
   </tr>
   <tr>
+    <td>Harness: a grant request waits for the human, then the Requests, Live feed and MCP server drawers open.</td>
     <td>Commits: a waiting card is approved, the next one rejected.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/preview/relay-monitor-usage.gif" alt="Monitoring: usage windows and burn rate, then the token traffic of a day"></td>
+    <td width="50%"><img src="docs/preview/relay-monitor-network.gif" alt="Monitoring: API latency probes, then the incident list"></td>
+  </tr>
+  <tr>
+    <td>Monitoring, Usage and Tokens: the 5-hour and weekly windows with the burn rate, and a day of token traffic in 10-minute buckets.</td>
+    <td>Monitoring, Network and Incidents: first-byte and connect latency per probe, and the warn and critical incidents they raised.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/preview/relay-communication.gif" alt="Claude communication: sessions around you, messages waiting, then cleared"></td>
+    <td width="50%"></td>
+  </tr>
+  <tr>
     <td>Claude communication: the held messages are accepted one by one.</td>
+    <td></td>
   </tr>
 </table>
+
+The Harness tab names the tools of the author's own setup (for example the sealed hook files and the research-assistant counter); they are labels in the app, not something the sample data adds.
+
+## Demo data
+
+`scripts/demo/make_demo_data.py OUTDIR` writes `state.json` and `harness.json` in the shapes the background process produces, built with this repository's own `accounts`, `usage` and `watch` modules: three example accounts, two hours of usage samples, a day of token traffic, three hours of network probes with one outage and one latency spike, five incidents, a pending grant request, MCP server ages and restart timings. Times are relative to now. Then:
+
+```cmd
+ClaudeRelay.exe --demo-data=C:\path\to\OUTDIR --tab=Harness --shot=harness.png
+```
+
+`--demo-data` makes every `Wsl.Call` read `<first word>.json` from that folder, skips the installer and the event pipe, and never starts the background process, so the window can be shown or photographed on a machine without WSL or any Claude Code session.
 
 ## Architecture
 
@@ -97,5 +125,5 @@ For development screenshots the app accepts `--tab=Network|Tokens|...` and `--sc
 
 - Windows plus WSL only. The build and the swap use `csc.exe` and `cmd.exe` through WSL interop.
 - The app is one large source file with hand-painted controls. That keeps the build dependency-free but makes layout changes slow.
-- The previews above come from the app's own demo mode with sample data; the other tabs are checked by running the app.
+- The previews above come from the app's own demo modes with sample data; the Chat and Codebase tabs have no preview and are checked by running the app.
 - Account swapping and sign-in automation depend on the CLI's current login flow and can break when it changes.

@@ -111,6 +111,7 @@ static class Wsl
     /// <summary>Writes the helper files; when any changed, restarts the background service so it runs the new code. Returns true if something changed.</summary>
     public static bool Install()
     {
+        if (DemoDir != null) return false;
         var asm = Assembly.GetExecutingAssembly(); bool changed = false;
         foreach (var f in Files)
             using (var s = asm.GetManifestResourceStream(f))
@@ -125,8 +126,10 @@ static class Wsl
     }
 
     /// <summary>One helper command; args must be plain tokens (pids, key names, e-mail addresses). Text goes through stdin.</summary>
+    public static string DemoDir;   // --demo-data=DIR: every answer comes from DIR/<command>.json (sample data), and nothing runs in WSL
     public static object Call(string args, string text, int timeoutMs)
     {
+        if (DemoDir != null) { var f = Path.Combine(DemoDir, args.Split(' ')[0] + ".json"); return (File.Exists(f) ? J.Parse(File.ReadAllText(f)) : null) ?? new Dictionary<string, object>(); }
         var raw = Exec("exec python3 " + Dir + "/relay.py " + args, text == null ? null : new UTF8Encoding(false).GetBytes(text), timeoutMs);
         return J.Parse(raw) ?? new Dictionary<string, object> { { "ok", false }, { "error", "no answer from helper" } };
     }
@@ -1930,6 +1933,7 @@ class MainForm : Form
     // The pipe server blocks until an event arrives (no timer, no polling); an event is one line: "requests" = a grant request was written, look now.
     void StartEventPipe()
     {
+        if (Wsl.DemoDir != null) return;   // a demo instance never listens on the live app's pipe
         var t = new Thread(() =>
         {
             while (!IsDisposed)
@@ -2959,6 +2963,7 @@ static class Program
             cm.CreateControl(); using (var bmp = new Bitmap(cm.Width, cm.Height)) { cm.DrawToBitmap(bmp, new Rectangle(0, 0, cm.Width, cm.Height)); bmp.Save(Path.Combine(dir, "communication.png")); }
             return;
         }
+        foreach (var a in args) if (a.StartsWith("--demo-data=")) Wsl.DemoDir = a.Substring("--demo-data=".Length);
         Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
         Application.Run(new MainForm());
     }
