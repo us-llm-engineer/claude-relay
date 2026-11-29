@@ -48,11 +48,36 @@ Every picture is painted by the app itself from sample data: the Commits and Com
   </tr>
 </table>
 
+### Grant requests
+
+An agent that needs something outside its allowance (a web domain, typing into a terminal, a code change) files a request instead of doing it. Only the human decides, and the decision that changes something needs the sudo password, typed in a terminal and never into the app.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/preview/relay-grant-notify.gif" alt="A notification announces the request, a click opens the Harness tab and the request details"></td>
+    <td width="50%"><img src="docs/preview/relay-grant-decide.gif" alt="Grant opens a terminal for the sudo password; Reject is one click; both end up under DECIDED"></td>
+  </tr>
+  <tr>
+    <td>Push notification: a request is filed, Windows shows a balloon (title, kind and value, reason, "Click to Grant or Reject"), and a click opens the Harness tab and the Requests drawer.</td>
+    <td>Accept or reject: <b>Grant</b> opens a terminal that asks for the sudo password, then <code>g</code> for the request; <b>Reject</b> is quiet (no password). Both end under DECIDED.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/preview/relay-autogrant.gif" alt="Auto-grant for one hour: the tile shows the end time and a counter, every approval is a notification and a Live feed entry"></td>
+    <td width="50%"></td>
+  </tr>
+  <tr>
+    <td>Auto-grant: <b>Auto-grant 1 hour</b> asks for the sudo password once and opens a window in which every request is approved at once; the tile shows when it ends and how many it approved, each approval is announced and kept in the Live feed. A request that would change the auto-grant itself still waits for the human. <b>Auto-grant off</b> closes the window.</td>
+    <td></td>
+  </tr>
+</table>
+
+The notification balloons are drawn by Windows, which an offscreen render cannot capture; in these animations they are drawn on top of the screenshot with the exact title and text the app sets (`ShowBalloonTip` in `app/Program.cs`). Everything else is the app's own painting from the `waiting`, `granted`, `rejected` and `autogrant` scenarios of the demo data. No grant is made against a real system.
+
 The Harness tab names the tools of the author's own setup (for example the sealed hook files and the research-assistant counter); they are labels in the app, not something the sample data adds.
 
 ## Demo data
 
-`scripts/demo/make_demo_data.py OUTDIR` writes `state.json` and `harness.json` in the shapes the background process produces, built with this repository's own `accounts`, `usage` and `watch` modules: three example accounts, two hours of usage samples, a day of token traffic, three hours of network probes with one outage and one latency spike, five incidents, a pending grant request, MCP server ages and restart timings. Times are relative to now. Then:
+`scripts/demo/make_demo_data.py OUTDIR [SCENARIO]` writes `state.json` and `harness.json` in the shapes the background process produces, built with this repository's own `accounts`, `usage` and `watch` modules: three example accounts, two hours of usage samples, a day of token traffic, three hours of network probes with one outage and one latency spike, five incidents, a grant request in one of four states (`SCENARIO` = `waiting`, `granted`, `rejected` or `autogrant`), MCP server ages and restart timings. Times are relative to now. Then:
 
 ```cmd
 ClaudeRelay.exe --demo-data=C:\path\to\OUTDIR --tab=Harness --shot=harness.png

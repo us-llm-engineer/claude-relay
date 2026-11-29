@@ -4,7 +4,10 @@
 It builds `state.json` and `harness.json` the way the background process and `relay.py harness` would, using the repository's own classes
 (accounts, usage, watch), so the shapes are the real ones. Every name is an example address or an invented project; every time is relative to now.
 
-    python3 scripts/demo/make_demo_data.py OUTDIR
+    python3 scripts/demo/make_demo_data.py OUTDIR [SCENARIO]
+
+SCENARIO changes only the grant requests of the Harness tab: waiting (default: one request waits), granted or rejected (the same request after the
+human decided), autogrant (the one-hour auto-grant window is open and has approved three requests).
 """
 import datetime as dt
 import json
@@ -87,20 +90,36 @@ def state(now, share):
     return out
 
 
-def harness(now):
+def harness(now, scenario="waiting"):
     ago = lambda s: dt.datetime.fromtimestamp(now - s, dt.timezone.utc).isoformat().replace("+00:00", "Z")
+    waiting = {"id": "req-0412", "kind": "host", "value": "docs.example.org", "reason": "to read the vendor's retry guidance for the webhook worker", "class": "access", "session": "4f1c2a90-aaaa-4bbb-8ccc-000000000001", "ts": now - 120}
+    earlier = {"id": "req-0411", "kind": "tty", "value": "session 7be0d311", "reason": "to type a reply into a running session", "class": "access", "status": "granted", "ts": now - 900, "session": "7be0d311-aaaa-4bbb-8ccc-000000000002"}
+    requests = {"pending": [waiting], "recent": [earlier]}
+    autogrant, extra = None, []
+    if scenario in ("granted", "rejected"):
+        requests = {"pending": [], "recent": [dict(waiting, status=scenario), earlier]}
+        if scenario == "granted":
+            extra = [{"ts": ago(5), "source": "grants", "result": "ok", "action": "host grant applied:", "message": "docs.example.org"}]
+        else:
+            extra = [{"ts": ago(5), "source": "grants", "result": "refused", "action": "request rejected:", "message": "docs.example.org"}]
+    elif scenario == "autogrant":
+        requests = {"pending": [], "recent": [dict(earlier, id="req-0415", kind="host", value="docs.example.org", status="granted", ts=now - 70), dict(earlier, id="req-0414", kind="host", value="status.example.org", status="granted", ts=now - 190), earlier]}
+        autogrant = {"until": now + 55 * 60, "count": 3}
+        extra = [{"ts": ago(s), "source": "auto-grant", "result": "auto", "action": "AUTO-GRANTED", "message": m} for s, m in ((70, "host docs.example.org"), (190, "host status.example.org"), (260, "terminal typing for session 7be0d311"))]
+    feed = [
+        {"ts": ago(40), "source": "hook", "result": "ok", "tool": "upsert_node", "message": "mode check passed (execution)"},
+        {"ts": ago(95), "source": "grants", "result": "ok", "action": "host grant applied:", "message": "docs.example.org"},
+        {"ts": ago(210), "source": "hook", "result": "refused", "tool": "Read", "message": "refused: a registered folder is read through its tool only"},
+        {"ts": ago(380), "source": "mcp", "result": "ok", "action": "restart:", "message": "manage_workflow_graph"},
+        {"ts": ago(640), "source": "hook", "result": "warn", "tool": "upsert_checklist_item", "message": "read gate: 2 references unread"},
+        {"ts": ago(900), "source": "grants", "result": "auto", "action": "auto-granted:", "message": "terminal typing for session 7be0d311"},
+        {"ts": ago(1300), "source": "hook", "result": "ok", "tool": "log_attempt", "message": "mode check passed (execution)"},
+        {"ts": ago(2100), "source": "mcp", "result": "ok", "action": "restart:", "message": "system-of-references"},
+    ]
+    feed = sorted(extra + feed, key=lambda f: f["ts"], reverse=True)
     return {
         "tty": [{"session": "4f1c2a90-aaaa-4bbb-8ccc-000000000001", "until": now + 1500, "by": "grant"}, {"session": "7be0d311-aaaa-4bbb-8ccc-000000000002", "until": now - 600, "by": "grant"}],
-        "feed": [
-            {"ts": ago(40), "source": "hook", "result": "ok", "tool": "upsert_node", "message": "mode check passed (execution)"},
-            {"ts": ago(95), "source": "grants", "result": "ok", "action": "host grant applied:", "message": "docs.example.org"},
-            {"ts": ago(210), "source": "hook", "result": "refused", "tool": "Read", "message": "refused: a registered folder is read through its tool only"},
-            {"ts": ago(380), "source": "mcp", "result": "ok", "action": "restart:", "message": "manage_workflow_graph"},
-            {"ts": ago(640), "source": "hook", "result": "warn", "tool": "upsert_checklist_item", "message": "read gate: 2 references unread"},
-            {"ts": ago(900), "source": "grants", "result": "auto", "action": "auto-granted:", "message": "terminal typing for session 7be0d311"},
-            {"ts": ago(1300), "source": "hook", "result": "ok", "tool": "log_attempt", "message": "mode check passed (execution)"},
-            {"ts": ago(2100), "source": "mcp", "result": "ok", "action": "restart:", "message": "system-of-references"},
-        ][::-1],
+        "feed": feed[::-1],
         "gemini": {"conversations": [{"conversation": "demo-1", "title": "Ledger rounding rules", "answered": 3, "complete_at": ""}, {"conversation": "demo-2", "title": "Webhook retry policy", "answered": 5, "complete_at": ago(3000)}], "lock": None},
         "mcp": [
             {"server": "manage_workflow", "processes": 1, "changed_after_start": False, "age_s": 5400},
@@ -114,10 +133,8 @@ def harness(now):
             {"event": "server", "server": "system-of-references", "ts": ago(5400), "menu_open": 2, "pick_server": 1, "pick_reconnect": 2, "new_process": 2, "list_back": 1, "prompt": 1},
             {"event": "server", "server": "claude-in-gcp", "ts": ago(12000), "menu_open": 3, "pick_server": 2, "pick_reconnect": 3, "new_process": 6, "list_back": 1, "prompt": 2},
         ],
-        "requests": {"pending": [
-            {"id": "req-0412", "kind": "host", "value": "docs.example.org", "reason": "to read the vendor's retry guidance for the webhook worker", "class": "access", "session": "4f1c2a90-aaaa-4bbb-8ccc-000000000001", "ts": ago(120)},
-        ], "recent": [{"id": "req-0411", "kind": "tty", "value": "session 7be0d311", "reason": "to type a reply into a running session", "class": "access", "status": "granted", "ts": ago(900), "session": "7be0d311-aaaa-4bbb-8ccc-000000000002"}]},
-        "autogrant": None,
+        "requests": requests,
+        "autogrant": autogrant,
         "install": {"signed": True, "drift": []},
         "applied": [], "errors": [], "tree": {},
     }
@@ -125,11 +142,12 @@ def harness(now):
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "demo-data"
+    scenario = sys.argv[2] if len(sys.argv) > 2 else "waiting"
     os.makedirs(out, exist_ok=True)
     now = __import__("time").time()
     with tempfile.TemporaryDirectory() as share:
         json.dump(state(now, share), open(os.path.join(out, "state.json"), "w"))
-    json.dump(harness(now), open(os.path.join(out, "harness.json"), "w"))
+    json.dump(harness(now, scenario), open(os.path.join(out, "harness.json"), "w"))
     print("wrote", os.listdir(out))
 
 
