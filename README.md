@@ -17,6 +17,41 @@ A Windows desktop utility (WinForms, built with the C# compiler that ships with 
 
 Only the visible tab paints and fetches its own data. The app only observes and sends; everything it shows is written by the background process.
 
+## Visualizations
+
+Both recordings are painted by the app itself with sample data (`ClaudeRelay.exe --demo-shot=DIR`, no window and no WSL), three states each.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/preview/relay-commits.gif" alt="Commits: two waiting cards, one approved, one rejected"></td>
+    <td width="50%"><img src="docs/preview/relay-communication.gif" alt="Claude communication: sessions around you, messages waiting, then cleared"></td>
+  </tr>
+  <tr>
+    <td>Commits: a waiting card is approved, the next one rejected.</td>
+    <td>Claude communication: the held messages are accepted one by one.</td>
+  </tr>
+</table>
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Windows
+    APP[ClaudeRelay.exe<br/>WinForms, hand-painted]
+  end
+  subgraph WSL
+    CC[Claude Code sessions] -->|usage, events, requests| RD[relayd.py<br/>user unit claude-relayd]
+    RD --> ST[(state files<br/>~/.local/share/claude-relay)]
+    RL[relay.py<br/>command-line entry points]
+  end
+  APP -->|reads| ST
+  APP -->|calls| RL
+  APP -->|request files| RQ[requests/ folder]
+  RQ --> RD
+```
+
+The background process owns all data: it polls usage once a minute, measures the network path every 30 seconds, watches the session files and writes the state files. The app only observes and sends: it reads those files, calls `relay.py` for commands, and answers a grant request, a held commit or a held message by dropping a request file that the background process picks up. The app keeps no state of its own.
+
 ## Layout
 
 | Path | What |
@@ -62,5 +97,5 @@ For development screenshots the app accepts `--tab=Network|Tokens|...` and `--sc
 
 - Windows plus WSL only. The build and the swap use `csc.exe` and `cmd.exe` through WSL interop.
 - The app is one large source file with hand-painted controls. That keeps the build dependency-free but makes layout changes slow.
-- No screenshots are shipped: the controls paint with GDI and are checked by running the app, not by an automated render.
+- The previews above come from the app's own demo mode with sample data; the other tabs are checked by running the app.
 - Account swapping and sign-in automation depend on the CLI's current login flow and can break when it changes.
