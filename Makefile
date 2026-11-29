@@ -7,7 +7,7 @@ SHA   := $(shell git rev-parse --short HEAD)
 EXE   := /mnt/c/ClaudeRelay/build/ClaudeRelay-$(SHA).exe
 WINEXE := C:\ClaudeRelay\build\ClaudeRelay-$(SHA).exe
 STAGE := scripts/cd/stage.sh
-TESTS := relay/test_billing.py relay/test_ctrlb.py relay/test_resume.py
+TESTS := relay/test_billing.py relay/test_ctrlb.py relay/test_relay.py
 FLOOR := 20
 
 .PHONY: ci doctor static build test smoke ship

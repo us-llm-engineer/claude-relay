@@ -12,11 +12,3 @@ def _no_playwright(monkeypatch):
 
     monkeypatch.setattr(browser_login, "Mcp", refuse)
     monkeypatch.setattr(browser_login, "authorize", refuse)
-
-
-@pytest.fixture(autouse=True)
-def _no_resume_thread(monkeypatch):
-    """A switch starts the post-switch resume (relayd.Daemon.start_resume), which types into live sessions. No test may start it:
-    tests that exercise it call resume_after_switch directly with a stub inject."""
-    import relayd
-    monkeypatch.setattr(relayd.Daemon, "start_resume", lambda self: None)

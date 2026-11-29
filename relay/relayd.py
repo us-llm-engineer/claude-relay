@@ -258,34 +258,6 @@ class Daemon:
         return r
 
     # ---- actions
-    def start_resume(self):
-        """Runs the post-switch resume in its own thread (a stub in the test guard: no test types into a terminal by accident)."""
-        threading.Thread(target=self.resume_after_switch, daemon=True).start()
-
-    def resume_after_switch(self, inject=None, sleep=time.sleep, wait_s=300, poll_s=3):
-        """After a switch: every live local session is checked for its context share. Above relay.COMPACT_AT it gets /compact first and
-        the resume prompt once the compaction has finished (or after wait_s); below it, only the resume prompt. Runs in its own thread."""
-        inject = inject or relay.inject
-        for rec in relay.live_sessions(self.config):
-            sid, pid = rec.get("sessionId"), rec.get("pid")
-            path = relay.transcript_path(sid, self.config) if sid else None
-            if not path or not pid:
-                continue
-            try:
-                events = relay.tail_events(path)
-                frac = relay.context_fraction(events)
-                if frac is not None and frac >= relay.COMPACT_AT:
-                    before = relay.compact_count(events)
-                    inject(pid, "/compact")
-                    waited = 0
-                    while waited < wait_s and relay.compact_count(relay.tail_events(path)) <= before:
-                        sleep(poll_s); waited += poll_s
-                    self.event("compacted", "%s at %d%% context: compacted before resuming" % (sid[:8], round(frac * 100)))
-                r = inject(pid, relay.RESUME_TEXT)
-                self.event("resumed", "%s: resume prompt sent%s" % (sid[:8], "" if r.get("ok") else " (%s)" % r.get("error")))
-            except Exception as e:
-                self.event("resume_error", "%s: %s: %s" % (str(sid)[:8], type(e).__name__, e))
-
     def do_switch(self, email, why):
         before = accounts.active_identity(self.claude_json)
         try:
@@ -299,8 +271,7 @@ class Daemon:
             return False
         self.last_switch = self.now()
         self.event("switched", "%s -> %s (%s)" % (before and before["email"], email, why))
-        self.start_resume()
-        return True
+        return True   # nothing is typed into any session after a switch
 
     # ---- keeping every stored account's numbers current
     def _stored(self):

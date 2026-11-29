@@ -1978,6 +1978,8 @@ class MainForm : Form
         new[] { "CODE", "code injections waiting", "patches queued for your decision", "grants list" },
         new[] { "CODE", "listeners", "event scripts waiting for your review", "listeners list" },
         new[] { "CODE", "seal", "are the sealed files intact", "signing verify" },
+        new[] { "BLOCKS", "search", "find a Block by its ID or by words in the tool, its input or the refusal; the newest first", "blocks search" },
+        new[] { "BLOCKS", "unblock", "lift a Block by its ID for every session that raised it (your sudo password, in a terminal)", "blocks lift" },
     };
     /// <summary>The number of requests waiting in each class, on its chip; the CODE chip is red and says so as soon as one is queued.</summary>
     void UpdateChips(object[] pending)
@@ -1985,7 +1987,7 @@ class MainForm : Form
         int nCode = pending.Count(x => J.Str(x, "class") == "code"), nAcc = pending.Length - nCode;
         foreach (Control c in cmdGrid.Controls)
         {
-            var t = c.Tag as string; if (t == null) continue;
+            var t = c.Tag as string; if (t == null || t == "BLOCKS") continue;
             int n = t == "CODE" ? nCode : nAcc; c.Text = t + (n > 0 ? "  \u2022 " + n : "") + "  \u25BE";
         }
     }
@@ -2012,17 +2014,23 @@ class MainForm : Form
         }
         // the eight domain buttons are gone. Two classification labels only; each opens, on hover, the LIST features and nothing else (every change is a queued request,
         // decided with Grant or Reject). The chip carries the number of requests waiting in its class: CODE turns red the moment one is queued.
-        foreach (var cls in new[] { "ACCESS", "CODE" })
+        foreach (var cls in new[] { "ACCESS", "CODE", "BLOCKS" })
         {
-            bool isCode = cls == "CODE"; Color col = isCode ? T.Bad : T.Info;
+            bool isCode = cls == "CODE", isBlocks = cls == "BLOCKS"; Color col = isCode ? T.Bad : isBlocks ? T.Warn : T.Info;
             var b = Btn(cls + "  \u25BE", null, col); b.Margin = new Padding(0, 0, 10, 10); b.Font = T.Bold; b.Padding = new Padding(16, 8, 16, 8); b.Tag = cls;
             var rows = new List<PopRow>();
             foreach (var row in ClassRows.Where(x => x[0] == cls))
             {
                 string cmd = row[3];
+                if (isBlocks)   // Blocks: search asks for words and shows the list; unblock asks for an ID and runs in a terminal (the sudo password)
+                {
+                    bool lift = cmd.EndsWith("lift"); string spec = lift ? "ID [--hours H]" : "[WORDS...] [--all] [--limit N]";
+                    rows.Add(new PopRow { Title = row[1], Args = spec, Help = row[2], Sudo = lift, Run = delegate { var w = AskArgs("blocks", lift ? "lift" : "search", spec, row[2]); if (w != null) HarnessAct((lift ? "terminal:" : "popup:") + string.Join(" ", w)); } });
+                    continue;
+                }
                 rows.Add(new PopRow { Title = row[1], Args = "", Help = row[2], Sudo = false, Run = delegate { HarnessAct("popup:" + cmd); } });
             }
-            var colc = col; var bb = b; string about = isCode ? "a script or code is changed: dangerous, always asks your password" : "an agent may reach or use something";
+            var colc = col; var bb = b; string about = isCode ? "a script or code is changed: dangerous, always asks your password" : isBlocks ? "a hook refused an agent: search it, lift it" : "an agent may reach or use something";
             popFill[b] = delegate { pop.Rows = rows; pop.Head = cls + "  \u2014  " + about; pop.Accent = colc; };
             b.MouseEnter += delegate { popPending = bb; if (pop.Visible) ShowPopFor(bb); else { popDwell.Stop(); popDwell.Start(); } };
             b.MouseLeave += delegate { if (!pop.Visible) popDwell.Stop(); };

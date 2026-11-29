@@ -55,8 +55,6 @@ def live_sessions(config=CONFIG, proc="/proc"):
     return out
 
 
-COMPACT_AT = 0.37                 # a session above this share of its context window is compacted before it resumes
-RESUME_TEXT = "resume your build with my feedback"   # the prompt sent after a switch
 
 
 def context_fraction(events):
@@ -1033,7 +1031,7 @@ def main(argv):
         READ = {("hosts", "list"), ("kinds", "list"), ("grants", "list"), ("tty", "list"), ("listeners", "list"), ("listeners", "show"), ("signing", "verify"), ("gemini", "status"),
                 ("mcp", "status"), ("mcp", "logs"), ("terminal", "list"), ("terminal", "screen"), ("session", "list"), ("gateway-ops", "status"),
                 ("tunnels", "urls"), ("tunnels", "status"), ("logs", "failed"), ("logs", "feed"), ("logs", "mcp"), ("workers", "list"),
-                ("applied", "list"), ("messages", "agents")}
+                ("applied", "list"), ("messages", "agents"), ("blocks", "search")}
         # start-workflow: restarting the local daemons needs no password, so the pop-up may run these sub-commands (and open <project>, a plain name)
         RUN = {("start-workflow", "all"), ("start-workflow", "gcp"), ("start-workflow", "watch"), ("start-workflow", "projects"), ("autogrant", "off")}   # autogrant off only closes the auto-grant window: it never grants anything and needs no password
         a = argv[2:]

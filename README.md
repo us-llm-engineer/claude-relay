@@ -138,7 +138,7 @@ ClaudeRelay.exe --selftest      # live check on Windows
 Notes on the tests:
 - Two tests read a real Claude Code home (`test_manage_allowlist.py::test_the_read_only_projects_listing_is_allowed`, `test_more.py::test_live_biggest_transcript_reads_fast_and_survives_garbage`) and fail in an empty home. On a machine with at least one session they pass.
 - The full run (`python3 -m pytest -q relay/`) includes live and stress tests and needs passwordless `sudo` for the injection tests. `test_autogrant.py` also reads a password from the terminal. Run these only on a machine you set up for it.
-- The Makefile's `test` stage runs the three fast files (`test_billing.py`, `test_ctrlb.py`, `test_resume.py`) with a minimum count of 20 tests.
+- The Makefile's `test` stage runs the three fast files (`test_billing.py`, `test_ctrlb.py`, `test_relay.py`) with a minimum count of 20 tests.
 
 For development screenshots the app accepts `--tab=Network|Tokens|...` and `--scroll=N`.
 
